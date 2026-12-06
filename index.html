@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>今夜观星</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0f1f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="今夜观星">
 <style>
 /* 单列布局：位置与环境 → 这一晚的结论 → 一周 → 行星 → 流星雨与彗星。三套配色：白天 / 夜晚 / 红光 */
 :root{
@@ -67,6 +74,7 @@ a{color:var(--star)}
     <div class="seg" id="themeSeg" role="group">
       <button data-th="day" data-t="thDay">白天</button><button data-th="night" data-t="thNight">夜晚</button><button data-th="red" data-t="thRed">红光</button>
     </div>
+    <button id="btnInstall" class="primary" data-t="install" style="display:none">安装到桌面</button>
     <button id="btnSet" data-t="settings">设置</button>
     <button id="btnHelp" data-t="help">使用帮助</button>
   </div>
@@ -217,6 +225,13 @@ a{color:var(--star)}
   </div>
 </div>
 
+<div class="mask" id="instMask">
+  <div class="dlg" role="dialog" aria-labelledby="instT">
+    <div class="row spread"><h2 id="instT" data-t="install">安装到桌面</h2><button id="instClose" data-t="close">关闭</button></div>
+    <p id="instText"></p>
+  </div>
+</div>
+
 <div class="guide" id="guide" role="dialog" aria-live="polite">
   <div class="muted small" id="gStep"></div>
   <b id="gTitle" style="font-size:1.1rem"></b>
@@ -343,7 +358,7 @@ const stdPressure=h=>1013.25*Math.pow(1-2.25577e-5*h,5.25588);
 /* ===== ASTRO-END ===== */
 
 // ---------- 文字（中文 / English） ----------
-const L={zh:{app:"今夜观星",thDay:"白天",thNight:"夜晚",thRed:"红光",thAuto:"自动（按日出日落）",settings:"设置",help:"使用帮助",yourLoc:"你的位置",relocate:"重新定位",changePlace:"换个地点 / 地图",
+const L={zh:{app:"今夜观星",thDay:"白天",thNight:"夜晚",thRed:"红光",thAuto:"自动（按日出日落）",settings:"设置",help:"使用帮助",install:"安装到桌面",instIOS:"在 iPhone 或 iPad 上：请用 Safari 打开本页面，点屏幕底部（或顶部）的“分享”按钮，向下找到“添加到主屏幕”，再点“添加”。之后桌面上会出现“今夜观星”的图标，没有网络也能打开。",instOther:"在浏览器的菜单（通常是右上角的三个点）里找到“安装应用”或“添加到主屏幕”，点一下即可。电脑上的 Chrome 和 Edge 也可以点地址栏右侧的安装图标。",yourLoc:"你的位置",relocate:"重新定位",changePlace:"换个地点 / 地图",
  locating:"正在定位…",allow:"请在浏览器弹出的提示里点“允许”",noLoc:"还没有位置",noLocSub:"点“换个地点 / 地图”来选择",precise:"更精确的数值：{0}°, {1}°",
  N:"北纬",S:"南纬",E:"东经",W:"西经",auto:"自动定位",manual:"手动填写",mapPt:"地图选点",
  eAlt:"海拔",eAltGps:"海拔（设备测得）",eAltDem:"海拔（按地形）",ePress:"当前气压",ePressEst:"气压（按海拔估算）",eTemp:"当前气温",eHum:"当前湿度",
@@ -387,7 +402,7 @@ const L={zh:{app:"今夜观星",thDay:"白天",thNight:"夜晚",thRed:"红光",t
  g4t:"第 4 步：找行星",g4:"每颗行星这一晚能不能看到、几点出现、朝哪个方向看，都写在这里。",
  g5t:"第 5 步：流星雨和彗星",g5:"这里列出这一晚你能看到的流星雨和彗星。",
  g6t:"第 6 步：按你的习惯调整",g6:"右上角可以切换白天、夜晚、红光三种显示模式。在野外观星时用红光，不刺眼。点“设置”可以改语言、字体大小、时间格式和各种单位。"},
-en:{app:"Stargazing Tonight",thDay:"Day",thNight:"Night",thRed:"Red",thAuto:"Auto (by sunrise and sunset)",settings:"Settings",help:"Help",yourLoc:"Your location",relocate:"Locate me",changePlace:"Change place / Map",
+en:{app:"Stargazing Tonight",thDay:"Day",thNight:"Night",thRed:"Red",thAuto:"Auto (by sunrise and sunset)",settings:"Settings",help:"Help",install:"Install",instIOS:"On iPhone or iPad: open this page in Safari, tap the Share button at the bottom (or top) of the screen, scroll to Add to Home Screen, then tap Add. The icon will appear on your home screen and opens without a connection.",instOther:"Open the browser menu (usually three dots at the top right) and choose Install app or Add to Home screen. In Chrome or Edge on a computer you can also use the install icon at the right of the address bar.",yourLoc:"Your location",relocate:"Locate me",changePlace:"Change place / Map",
  locating:"Finding your location…",allow:"Choose Allow when your browser asks",noLoc:"No location yet",noLocSub:"Use Change place / Map to choose one",precise:"More precisely: {0}°, {1}°",
  N:"N",S:"S",E:"E",W:"W",auto:"Device location",manual:"Entered by hand",mapPt:"Picked on map",
  eAlt:"Altitude",eAltGps:"Altitude (from device)",eAltDem:"Altitude (from terrain)",ePress:"Air pressure now",ePressEst:"Pressure (estimated from altitude)",eTemp:"Temperature now",eHum:"Humidity now",
@@ -626,6 +641,17 @@ $("gNext").onclick=()=>{if(++gi>=STEPS.length)endGuide();else showStep();};$("gS
 (function(){const c=$("sky"),x=c.getContext("2d");function draw(){c.width=window.innerWidth;c.height=window.innerHeight;let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
   for(let i=0;i<140;i++){x.globalAlpha=0.15+rnd()*0.5;x.fillStyle="#cfd8ff";x.beginPath();x.arc(rnd()*c.width,rnd()*c.height,rnd()*1.1+0.2,0,7);x.fill();}}
   draw();window.addEventListener("resize",draw);})();
+
+// ---------- 安装为应用（仅在 https 网址下可用） ----------
+(function(){const web=location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1";if(!web)return;
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+  const standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;if(standalone)return;
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),btn=$("btnInstall");let ev=null;
+  btn.style.display="";
+  window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;});
+  window.addEventListener("appinstalled",()=>{btn.style.display="none";});
+  btn.onclick=()=>{if(ev){ev.prompt();ev=null;return;}$("instText").textContent=t(ios?"instIOS":"instOther");$("instMask").classList.add("on");};
+  $("instClose").onclick=()=>$("instMask").classList.remove("on");})();
 
 // ---------- 启动 ----------
 applyStatic();applyTheme();$("coord").textContent=t("locating");
