@@ -1,0 +1,35 @@
+name: Build APK
+
+on:
+  push:
+    paths:
+      - index.html
+      - android/**
+      - .github/workflows/build-apk.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Build
+        run: bash android/build-apk.sh "${{ github.run_number }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stargazing-apk
+          path: stargazing.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.${{ github.run_number }}" stargazing.apk \
+            --title "今夜观星 1.${{ github.run_number }}" \
+            --notes "安卓安装包。下载 stargazing.apk 后在手机上打开即可安装。" --latest
