@@ -1,5 +1,5 @@
 // 今夜观星：离线缓存。更新软件后把下面的版本号加 1，旧缓存会被清掉。
-const VERSION = "stargaze-v1";
+const VERSION = "stargaze-v2";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

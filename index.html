@@ -4,33 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>今夜观星</title>
+<script>
+// 在页面画出第一帧之前就定好显示模式，红光模式下刷新不会闪白
+window.RED_BASE={bg:[13,0,0],panel:[23,2,2],panel2:[33,4,4],line:[69,16,16],text:[255,90,77],muted:[176,60,51],star:[255,90,77],onstar:[13,0,0],good:[255,90,77],ok:[217,75,64],warn:[181,61,52],bad:[125,38,32],onpill:[13,0,0],sea:[13,0,0],land:[58,12,12]};
+window.applyRedK=function(on,k){var st=document.documentElement.style,b=window.RED_BASE,n;k=Math.max(0.3,Math.min(1,k||1));
+  for(n in b){if(on)st.setProperty("--"+n,"rgb("+b[n].map(function(v){return Math.round(v*k)}).join(",")+")");else st.removeProperty("--"+n);}};
+(function(){try{var c=JSON.parse(localStorage.getItem("stargaze.cfg")||"{}"),t=c.theme||"auto";
+  if(t==="auto"){try{t=JSON.parse(localStorage.getItem("stargaze.last"))}catch(e){t=null}
+    if(t!=="day"&&t!=="night")t=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"night":"day";}
+  document.documentElement.setAttribute("data-theme",t);if(t==="red")window.applyRedK(true,(+c.redk||100)/100);}catch(e){}})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0a0f1f">
+<meta name="theme-color" id="metaTheme" content="#0a0f1f">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="今夜观星">
 <style>
-/* 单列布局：位置与环境 → 这一晚的结论 → 一周 → 行星 → 流星雨与彗星。三套配色：白天 / 夜晚 / 红光 */
+/* 布局：评分卡最大最靠前；宽屏时右侧放一周和位置，下面并排行星与流星雨彗星；窄屏单列。三套配色：白天 / 夜晚 / 红光 */
 :root{
-  --bg:#f3f5fb; --panel:#ffffff; --panel2:#e9edf7; --line:#cdd5e8;
-  --text:#18203a; --muted:#59648a; --star:#8a5a00; --onstar:#ffffff;
+  color-scheme:light;
+  --bg:#f3f5fb; --panel:#ffffff; --panel2:#e9edf7; --line:#c3cce2;
+  --text:#18203a; --muted:#4f5a80; --star:#8a5a00; --onstar:#ffffff;
   --good:#1f9d63; --ok:#5d9c2a; --warn:#b97a00; --bad:#cf4744; --onpill:#ffffff;
   --sea:#dbe6f7; --land:#b9c7a8; --shade:rgba(20,26,50,.55);
   --font:"PingFang SC","Microsoft YaHei","Noto Sans SC","Hiragino Sans GB",-apple-system,"Segoe UI",Roboto,sans-serif;
 }
-:root[data-theme="night"]{--bg:#0a0f1f;--panel:#131a31;--panel2:#1a2342;--line:#2a3560;--text:#e9edf9;--muted:#9ba7c9;--star:#ffd166;--onstar:#1b1503;
+:root[data-theme="night"]{color-scheme:dark;--bg:#0a0f1f;--panel:#131a31;--panel2:#1a2342;--line:#2a3560;--text:#e9edf9;--muted:#a6b1d0;--star:#ffd166;--onstar:#1b1503;
   --good:#5fd39a;--ok:#9ad36a;--warn:#f2b84b;--bad:#ef6f6c;--onpill:#0a0f1f;--sea:#0d1530;--land:#2b3a55;--shade:rgba(3,5,12,.78)}
-:root[data-theme="red"]{--bg:#0d0000;--panel:#170202;--panel2:#210404;--line:#451010;--text:#ff5a4d;--muted:#b03c33;--star:#ff5a4d;--onstar:#0d0000;
+:root[data-theme="red"]{color-scheme:dark;--bg:#0d0000;--panel:#170202;--panel2:#210404;--line:#451010;--text:#ff5a4d;--muted:#b03c33;--star:#ff5a4d;--onstar:#0d0000;
   --good:#ff5a4d;--ok:#d94b40;--warn:#b53d34;--bad:#7d2620;--onpill:#0d0000;--sea:#0d0000;--land:#3a0c0c;--shade:rgba(0,0,0,.82)}
 *{box-sizing:border-box}
-html{font-size:16px;-webkit-text-size-adjust:100%}
+html{font-size:16px;-webkit-text-size-adjust:100%;background:var(--bg);overscroll-behavior-y:contain}
 html,body{margin:0}
 body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:1rem;line-height:1.6}
 #sky{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none}
 :root[data-theme="night"] #sky{display:block}
-.wrap{position:relative;z-index:1;max-width:940px;margin:0 auto;padding:1.1rem 16px 4rem;display:flex;flex-direction:column;gap:1.1rem}
+.wrap{position:relative;z-index:1;max-width:1680px;margin:0 auto;padding:1.1rem clamp(12px,2.4vw,40px) 4rem;display:grid;grid-template-columns:minmax(0,1fr);gap:1.1rem;align-items:start}
+.wrap>*{min-width:0}
+@media (min-width:1080px){
+  .wrap{grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-areas:"head head" "night week" "night loc" "planets events" "foot foot";grid-template-rows:auto auto 1fr auto auto}
+  .wrap>header{grid-area:head} #ptr{grid-column:1/-1} #secNight{grid-area:night} #secWeek{grid-area:week} #secLoc{grid-area:loc} #secPlanets{grid-area:planets} #secEvents{grid-area:events} .wrap>.foot{grid-area:foot}
+}
 h1{font-size:1.6rem;margin:0;letter-spacing:.08em}
 h2{font-size:1.2rem;margin:0 0 .2rem}
 h3{margin:0;font-size:1.05rem}
@@ -48,6 +64,15 @@ a{color:var(--star)}
 .spread{justify-content:space-between}
 .pill{display:inline-block;border-radius:999px;padding:.05rem .75rem;font-size:.85rem;font-weight:600;color:var(--onpill);max-width:100%;overflow-wrap:anywhere}
 .l4{background:var(--good)} .l3{background:var(--ok)} .l2{background:var(--warn)} .l1{background:var(--bad)} .l0{background:var(--line);color:var(--text)}
+/* 红光模式：只用深浅不同的红色区分层次，最弱一级改成描边，文字始终保留 */
+:root[data-theme="red"] #verdict{color:var(--text)!important}
+:root[data-theme="red"] .l1{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1px var(--muted)}
+:root[data-theme="red"] .l0{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--star);width:9rem;max-width:100%}
+.stat.wide{grid-column:1/-1} .stat .s{font-size:.8rem;color:var(--muted);margin-top:.15rem}
+.chartscroll{overflow-x:auto;margin-top:.4rem} .chartscroll svg{display:block}
+#ptr{height:0;overflow:hidden;text-align:center;color:var(--muted);font-size:.9rem;line-height:2.6rem}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:.7rem .8rem;margin:0;min-width:0} legend{padding:0 .4rem;font-weight:600}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.2rem,1fr));gap:.6rem;margin-top:1rem}
 .stat{background:var(--panel2);border-radius:12px;padding:.6rem .75rem;min-width:0}
 .stat .k{font-size:.8rem;color:var(--muted)} .stat .v{font-size:1.05rem;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -67,6 +92,7 @@ a{color:var(--star)}
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <div class="wrap">
+<div id="ptr" aria-live="polite"></div>
 
 <header class="row spread">
   <h1 data-t="app">今夜观星</h1>
@@ -74,11 +100,68 @@ a{color:var(--star)}
     <div class="seg" id="themeSeg" role="group">
       <button data-th="day" data-t="thDay">白天</button><button data-th="night" data-t="thNight">夜晚</button><button data-th="red" data-t="thRed">红光</button>
     </div>
+    <label class="row small" id="redBar" style="display:none;gap:.4rem"><span data-t="redK">红光亮度</span><input type="range" id="redK" min="30" max="100" step="5"></label>
     <button id="btnInstall" class="primary" data-t="install" style="display:none">安装到桌面</button>
     <button id="btnSet" data-t="settings">设置</button>
     <button id="btnHelp" data-t="help">使用帮助</button>
   </div>
 </header>
+
+<style>
+.tonight{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.2rem;align-items:center}
+.ringrow{display:flex;flex-wrap:wrap;gap:1rem;align-items:center}
+.bestbox{background:var(--panel2);border-radius:12px;padding:.6rem .8rem;min-width:8.5rem;max-width:100%}
+.bestbox .k{font-size:.8rem;color:var(--muted)}
+.bestbox .bt{font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.35}
+.bestbox .bt span{white-space:nowrap}
+.ring{width:8rem;height:8rem;border-radius:50%;display:grid;place-items:center;background:var(--panel2);background:conic-gradient(var(--c,var(--line)) calc(var(--p,0)*1%),var(--panel2) 0)}
+.ring>div{width:6.5rem;height:6.5rem;border-radius:50%;background:var(--panel);display:grid;place-items:center;text-align:center}
+.ring b{font-size:2.1rem;line-height:1;font-variant-numeric:tabular-nums}
+.verdict{font-size:1.7rem;font-weight:700;line-height:1.3}
+.reasons{margin:.5rem 0 0;padding:0;list-style:none}
+.reasons li::before{content:"· ";color:var(--star)}
+.hours{display:flex;gap:2px;align-items:flex-end;height:4rem;margin-top:.4rem}
+.hours div{flex:1;min-width:0;border-radius:3px 3px 0 0}
+.hlabels{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+@media (max-width:760px){.tonight{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="panel" id="secNight">
+  <div class="row spread"><h2 id="nightTitle"></h2><span class="muted small"><span id="nightLoc"></span> <span id="updated"></span></span></div>
+  <div class="tonight">
+    <div class="ringrow">
+      <div class="ring" id="ring"><div><div><b id="score">–</b><div class="muted small" data-t="outOf">满分 100</div></div></div></div>
+      <div class="bestbox"><div class="k" data-t="sBest">最佳时段</div><div class="bt" id="bestT">—</div><div class="s muted small" id="bestSub"></div></div>
+    </div>
+    <div>
+      <div class="verdict" id="verdict">…</div>
+      <div class="row" style="margin-top:.4rem" id="subVerdict"></div>
+      <ul class="reasons" id="reasons"></ul>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div id="hoursBox" style="margin-top:1rem">
+    <div class="muted small" data-t="hoursCap">夜里每小时的云量（柱子越矮，云越少，越适合观星）</div>
+    <div class="chartscroll" id="hours"></div>
+  </div>
+  <p class="small muted" style="margin-top:.75rem"><span data-t="moreWx">想看更详细的天气图：</span>
+    <a id="lnkWindy" href="https://www.windy.com/" target="_blank" rel="noopener">Windy</a> ·
+    <a href="https://www.weather.com.cn/" target="_blank" rel="noopener" data-t="cma">中国天气网</a> ·
+    <a id="lnkLP" href="https://www.lightpollutionmap.info/" target="_blank" rel="noopener" data-t="lpMap">光污染地图</a></p>
+</section>
+
+<style>
+.week{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.4rem,1fr));gap:.5rem}
+.day{min-width:0;background:var(--panel2);border:1px solid transparent;border-radius:12px;padding:.6rem .2rem;display:flex;flex-direction:column;gap:.3rem;align-items:center}
+.day[aria-pressed="true"]{border-color:var(--star);background:var(--panel)}
+.day .d{font-weight:600} .day .c{font-size:.8rem;color:var(--muted)}
+.day .pill{font-size:.75rem;padding:.05rem .45rem;white-space:normal;text-align:center}
+.day span{max-width:100%;overflow-wrap:anywhere}
+</style>
+<section class="panel" id="secWeek">
+  <h2 data-t="weekTitle">今晚和未来一周</h2>
+  <p class="muted small" style="margin-bottom:.75rem" data-t="weekHint">点任意一天，其他内容会换成那一晚的情况。图标是当晚月亮的样子。</p>
+  <div class="week" id="week"></div>
+</section>
 
 <style>
 .coord{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums}
@@ -107,55 +190,6 @@ a{color:var(--star)}
   </div>
 </section>
 
-<style>
-.tonight{display:grid;grid-template-columns:auto 1fr;gap:1.2rem;align-items:center}
-.ring{width:8rem;height:8rem;border-radius:50%;display:grid;place-items:center;background:var(--panel2);background:conic-gradient(var(--c,var(--line)) calc(var(--p,0)*1%),var(--panel2) 0)}
-.ring>div{width:6.5rem;height:6.5rem;border-radius:50%;background:var(--panel);display:grid;place-items:center;text-align:center}
-.ring b{font-size:2.1rem;line-height:1;font-variant-numeric:tabular-nums}
-.verdict{font-size:1.7rem;font-weight:700;line-height:1.3}
-.reasons{margin:.5rem 0 0;padding:0;list-style:none}
-.reasons li::before{content:"· ";color:var(--star)}
-.hours{display:flex;gap:2px;align-items:flex-end;height:4rem;margin-top:.4rem}
-.hours div{flex:1;min-width:0;border-radius:3px 3px 0 0}
-.hlabels{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
-@media (max-width:520px){.tonight{grid-template-columns:1fr}}
-</style>
-<section class="panel" id="secNight">
-  <div class="row spread"><h2 id="nightTitle"></h2><span class="muted small" id="updated"></span></div>
-  <div class="tonight">
-    <div class="ring" id="ring"><div><div><b id="score">–</b><div class="muted small" data-t="outOf">满分 100</div></div></div></div>
-    <div>
-      <div class="verdict" id="verdict">…</div>
-      <div class="row" style="margin-top:.4rem" id="subVerdict"></div>
-      <ul class="reasons" id="reasons"></ul>
-    </div>
-  </div>
-  <div class="stats" id="stats"></div>
-  <div id="hoursBox" style="margin-top:1rem">
-    <div class="muted small" data-t="hoursCap">夜里每小时的云量（柱子越矮，云越少，越适合观星）</div>
-    <div class="hours" id="hours"></div>
-    <div class="hlabels" id="hlabels"></div>
-  </div>
-  <p class="small muted" style="margin-top:.75rem"><span data-t="moreWx">想看更详细的天气图：</span>
-    <a id="lnkWindy" href="https://www.windy.com/" target="_blank" rel="noopener">Windy</a> ·
-    <a href="https://www.weather.com.cn/" target="_blank" rel="noopener" data-t="cma">中国天气网</a> ·
-    <a id="lnkLP" href="https://www.lightpollutionmap.info/" target="_blank" rel="noopener" data-t="lpMap">光污染地图</a></p>
-</section>
-
-<style>
-.week{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.4rem,1fr));gap:.5rem}
-.day{min-width:0;background:var(--panel2);border:1px solid transparent;border-radius:12px;padding:.6rem .2rem;display:flex;flex-direction:column;gap:.3rem;align-items:center}
-.day[aria-pressed="true"]{border-color:var(--star);background:var(--panel)}
-.day .d{font-weight:600} .day .c{font-size:.8rem;color:var(--muted)}
-.day .pill{font-size:.75rem;padding:.05rem .45rem;white-space:normal;text-align:center}
-.day span{max-width:100%;overflow-wrap:anywhere}
-</style>
-<section class="panel" id="secWeek">
-  <h2 data-t="weekTitle">今晚和未来一周</h2>
-  <p class="muted small" style="margin-bottom:.75rem" data-t="weekHint">点任意一天，其他内容会换成那一晚的情况。图标是当晚月亮的样子。</p>
-  <div class="week" id="week"></div>
-</section>
-
 <section class="panel" id="secPlanets">
   <h2 data-t="plTitle">行星</h2>
   <p class="muted small" data-t="plHint">这一晚太阳系的行星在不在你的天空里，几点出现，朝哪边看。</p>
@@ -169,7 +203,7 @@ a{color:var(--star)}
   <p class="muted small" style="margin-top:.75rem" data-t="evFoot">彗星资料整理于 2026 年 12 月，亮度是预测值。流星雨的高峰日期每年会前后差一天左右。</p>
 </section>
 
-<p class="muted small" data-t="foot">天气、海拔、气压和气温来自 Open-Meteo 的免费预报。月亮、行星、流星雨和彗星的位置，以及光污染估算，都由本软件在你的设备上计算，没有网络也能用。</p>
+<p class="muted small foot" data-t="foot">天气、海拔、气压和气温来自 Open-Meteo 的免费预报。月亮、行星、流星雨和彗星的位置，以及光污染估算，都由本软件在你的设备上计算，没有网络也能用。</p>
 </div>
 
 <style>
@@ -200,7 +234,7 @@ a{color:var(--star)}
     </div>
     <div class="row" style="justify-content:flex-end"><button type="button" id="btnManual" class="primary" data-t="useLL">用这个经纬度</button></div>
     <div class="row spread"><b data-t="mapTitle">离线地图</b>
-      <div class="row"><button type="button" id="mapOut" aria-label="-">－</button><button type="button" id="mapIn" aria-label="+">＋</button></div></div>
+      <div class="row"><button type="button" id="mapGrid"></button><button type="button" id="mapOut" aria-label="-">－</button><button type="button" id="mapIn" aria-label="+">＋</button></div></div>
     <p class="muted small" data-t="mapHint">拖动移动，按 ＋ － 或用两指缩放。点一下地图选点，再点下面的按钮。没有网络也能用。</p>
     <canvas id="map"></canvas>
     <div class="row spread"><span class="small" id="mapPick"></span><button type="button" id="btnMapUse" class="primary" data-t="useMap">用地图上的点</button></div>
@@ -210,18 +244,35 @@ a{color:var(--star)}
 <div class="mask" id="setMask">
   <div class="dlg" role="dialog" aria-labelledby="setT">
     <div class="row spread"><h2 id="setT" data-t="settings">设置</h2><button id="setClose" class="primary" data-t="done">完成</button></div>
-    <div class="setgrid">
+    <fieldset><legend data-t="gDisp">显示</legend><div class="setgrid">
       <label class="small muted"><span data-t="sLang">语言</span><select id="sLang"><option value="zh">简体中文</option><option value="en">English</option></select></label>
       <label class="small muted"><span data-t="sFont">字体大小</span><select id="sFont"><option value="14" data-t="fS">小</option><option value="16" data-t="fM">标准</option><option value="18" data-t="fL">大</option><option value="21" data-t="fXL">特大</option></select></label>
       <label class="small muted"><span data-t="sTheme">显示模式</span><select id="sTheme"><option value="auto" data-t="thAuto">自动（按日出日落）</option><option value="day" data-t="thDay">白天</option><option value="night" data-t="thNight">夜晚</option><option value="red" data-t="thRed">红光</option></select></label>
+      <label class="small muted"><span data-t="redK">红光亮度</span><br><input type="range" id="sRedK" min="30" max="100" step="5"></label>
+    </div></fieldset>
+    <fieldset><legend data-t="gUnits">时间和单位</legend><div class="setgrid">
       <label class="small muted"><span data-t="sTime">时间格式</span><select id="sH12"><option value="0" data-t="h24">24 小时（18:30）</option><option value="1" data-t="h12">12 小时（下午 6:30）</option></select></label>
       <label class="small muted"><span data-t="sTemp">温度单位</span><select id="sTemp"><option value="C">°C</option><option value="F">°F</option></select></label>
       <label class="small muted"><span data-t="sWind">风速单位</span><select id="sWind"><option value="kmh">km/h</option><option value="ms">m/s</option><option value="mph">mph</option></select></label>
       <label class="small muted"><span data-t="sPress">气压单位</span><select id="sPress"><option value="hPa">hPa</option><option value="mmHg">mmHg</option><option value="inHg">inHg</option></select></label>
       <label class="small muted"><span data-t="sLen">海拔单位</span><select id="sLen"><option value="m" data-t="uM">米</option><option value="ft" data-t="uFt">英尺</option></select></label>
+    </div></fieldset>
+    <fieldset><legend data-t="gObs">观测</legend><div class="setgrid">
       <label class="small muted"><span data-t="sLP">夜空黑暗程度</span><select id="sLP"><option value="auto" data-t="lpAuto">自动估算</option><option value="6" data-t="lp6">市区</option><option value="5" data-t="lp5">城市边缘</option><option value="4" data-t="lp4">郊区</option><option value="3" data-t="lp3">乡村</option><option value="2" data-t="lp2">偏远乡村</option><option value="1" data-t="lp1">无人区</option></select></label>
-    </div>
+      <label class="small muted"><span data-t="sGrid">地图经纬网</span><select id="sGrid"><option value="1" data-t="on">显示</option><option value="0" data-t="off">隐藏</option></select></label>
+    </div></fieldset>
+    <fieldset><legend data-t="gOther">其他</legend>
+      <div class="row spread"><span class="small muted" data-t="resetHint">把上面所有选项恢复成刚安装时的样子。</span><button type="button" id="btnReset" data-t="reset">恢复默认设置</button></div>
+    </fieldset>
     <p class="muted small" data-t="setNote">设置会保存在这台设备的浏览器里。</p>
+  </div>
+</div>
+
+<div class="mask" id="askMask" style="z-index:95">
+  <div class="dlg" role="alertdialog" aria-labelledby="askT" style="max-width:440px">
+    <h2 id="askT"></h2>
+    <p id="askX"></p>
+    <div class="row" style="justify-content:flex-end"><button type="button" id="askNo"></button><button type="button" id="askYes" class="primary"></button></div>
   </div>
 </div>
 
@@ -264,7 +315,7 @@ function moonPos(jd){const T=(jd-2451545)/36525,s=x=>Math.sin(x*R);
   return Object.assign(eclToEq(norm(lon),lat),{lon:norm(lon),lat});}
 function moonPhase(jd){const s=sunEcl(jd),m=moonPos(jd);
   const el=Math.acos(Math.cos(m.lat*R)*Math.cos((m.lon-s.lon)*R));
-  return {illum:(1-Math.cos(el))/2,waxing:norm(m.lon-s.lon)<180};}
+  return {illum:(1-Math.cos(el))/2,waxing:norm(m.lon-s.lon)<180,age:norm(m.lon-s.lon)/360*29.53};}
 function altAz(jd,lat,lon,ra,dec){const lst=norm(280.46061837+360.98564736629*(jd-2451545)+lon),H=(lst-ra)*R,p=lat*R,d=dec*R;
   const alt=Math.asin(Math.sin(p)*Math.sin(d)+Math.cos(p)*Math.cos(d)*Math.cos(H));
   const az=Math.atan2(-Math.cos(d)*Math.sin(H),Math.sin(d)*Math.cos(p)-Math.cos(d)*Math.sin(p)*Math.cos(H));
@@ -290,20 +341,25 @@ function geoFrom(h,jd){const e=helio("earth",jd),g=[h[0]-e[0],h[1]-e[1],h[2]-e[2
 const planetPos=(k,jd)=>geoFrom(helio(k,jd),jd);
 function cometPos(c,jd){const a=c.q/(1-c.e),n=0.9856076686/Math.pow(a,1.5),xy=kepler(a,c.e,norm(n*(jd-c.T)+180)-180);return geoFrom(orient(xy[0],xy[1],c.w,c.O,c.i),jd);}
 const SHOWERS=[ // 名称, 开始/结束/高峰 [月,日], 中心方向(赤经,赤纬), 高峰时理想条件下每小时颗数
- {zh:"象限仪座流星雨",en:"Quadrantids",s:[12,28],e:[1,12],p:[1,4],ra:230,dec:49,z:80},
- {zh:"天琴座流星雨",en:"Lyrids",s:[4,14],e:[4,30],p:[4,22],ra:271,dec:34,z:18},
- {zh:"宝瓶座η流星雨",en:"Eta Aquariids",s:[4,19],e:[5,28],p:[5,6],ra:338,dec:-1,z:50},
- {zh:"宝瓶座δ南流星雨",en:"Southern Delta Aquariids",s:[7,12],e:[8,23],p:[7,30],ra:340,dec:-16,z:25},
- {zh:"英仙座流星雨",en:"Perseids",s:[7,17],e:[8,24],p:[8,12],ra:48,dec:58,z:100},
- {zh:"天龙座流星雨",en:"Draconids",s:[10,6],e:[10,10],p:[10,8],ra:262,dec:54,z:10},
- {zh:"猎户座流星雨",en:"Orionids",s:[10,2],e:[11,7],p:[10,21],ra:95,dec:16,z:20},
- {zh:"金牛座流星雨",en:"Taurids",s:[10,20],e:[12,2],p:[11,8],ra:55,dec:18,z:5},
- {zh:"狮子座流星雨",en:"Leonids",s:[11,6],e:[11,30],p:[11,17],ra:152,dec:22,z:15},
- {zh:"双子座流星雨",en:"Geminids",s:[12,4],e:[12,20],p:[12,14],ra:112,dec:33,z:150},
- {zh:"小熊座流星雨",en:"Ursids",s:[12,17],e:[12,26],p:[12,22],ra:217,dec:76,z:10}];
-const COMETS=[ // 轨道数据来自 NASA JPL；亮度分段来自 2026 年 12 月的预报
- {zh:"恩克彗星 (2P/Encke)",en:"Comet Encke (2P)",q:0.3394,e:0.8471,i:11.35,O:334.02,w:187.28,T:2461447.0,from:Date.UTC(2026,10,15),to:Date.UTC(2027,2,31),
-  tiers:[[Date.UTC(2027,0,10),"cmT1"],[Date.UTC(2027,0,24),"cmT2"],[Date.UTC(2027,2,31),"cmT3"]]}];
+ {zh:"象限仪座流星雨",en:"Quadrantids",r:2.1,b:0.9,s:[12,28],e:[1,12],p:[1,4],ra:230,dec:49,z:80},
+ {zh:"天琴座流星雨",en:"Lyrids",r:2.1,b:0.22,s:[4,14],e:[4,30],p:[4,22],ra:271,dec:34,z:18},
+ {zh:"宝瓶座η流星雨",en:"Eta Aquariids",r:2.4,b:0.08,s:[4,19],e:[5,28],p:[5,6],ra:338,dec:-1,z:50},
+ {zh:"宝瓶座δ南流星雨",en:"Southern Delta Aquariids",r:2.5,b:0.07,s:[7,12],e:[8,23],p:[7,30],ra:340,dec:-16,z:25},
+ {zh:"英仙座流星雨",en:"Perseids",r:2.2,b:0.2,s:[7,17],e:[8,24],p:[8,12],ra:48,dec:58,z:100},
+ {zh:"天龙座流星雨",en:"Draconids",r:2.6,b:1.0,s:[10,6],e:[10,10],p:[10,8],ra:262,dec:54,z:10},
+ {zh:"猎户座流星雨",en:"Orionids",r:2.5,b:0.1,s:[10,2],e:[11,7],p:[10,21],ra:95,dec:16,z:20},
+ {zh:"金牛座流星雨",en:"Taurids",r:2.3,b:0.03,s:[10,20],e:[12,2],p:[11,8],ra:55,dec:18,z:5},
+ {zh:"狮子座流星雨",en:"Leonids",r:2.5,b:0.4,s:[11,6],e:[11,30],p:[11,17],ra:152,dec:22,z:15},
+ {zh:"双子座流星雨",en:"Geminids",r:2.6,b:0.25,s:[12,4],e:[12,20],p:[12,14],ra:112,dec:33,z:150},
+ {zh:"小熊座流星雨",en:"Ursids",r:2.8,b:0.7,s:[12,17],e:[12,26],p:[12,22],ra:217,dec:76,z:10}];
+const COMETS=[ // 轨道数据来自 NASA JPL。亮度公式 m = H + 5·lg(离地球距离) + K·lg(离太阳距离)，H、K 按 2026 年 12 月几家机构的预报拟合
+ {zh:"恩克彗星 (2P/Encke)",en:"Comet Encke (2P)",q:0.3394,e:0.8471,i:11.35,O:334.02,w:187.28,T:2461447.0,H:10.0,K:6,from:Date.UTC(2026,10,15),to:Date.UTC(2027,2,31)}];
+function cometMag(c,jd){const p=cometPos(c,jd);return c.H+5*Math.log10(p.dist)+c.K*Math.log10(p.r);}
+// 当地每小时可见流星数的粗略估计：理想流量 × 离高峰的衰减 × 中心高度 × 夜空亮度（含月光）的影响
+const LP_LM=[6.8,6.5,6.2,5.7,5.0,4.2];
+function meteorRate(sh,daysFromPeak,altDeg,lpCls,moonHit){const zhr=sh.z*Math.pow(10,-sh.b*Math.abs(daysFromPeak));
+  const lm=Math.min(6.5,LP_LM[Math.max(1,Math.min(6,lpCls))-1])-2*Math.min(1,moonHit);
+  return {ideal:zhr,local:zhr*Math.sin(Math.max(0,altDeg)*R)*Math.pow(sh.r,lm-6.5)};}
 function daysTo(md,ms){const y=new Date(ms).getUTCFullYear();let best=1e9;
   for(const yy of[y-1,y,y+1]){const d=(Date.UTC(yy,md[0]-1,md[1])-ms)/86400000;if(Math.abs(d)<Math.abs(best))best=d;}return best;}
 function showerActive(sh,ms){const y=new Date(ms).getUTCFullYear();
@@ -319,14 +375,18 @@ function buildNight(noonMs,lat,lon,wx){const S=[];
   const N={noonMs,S,dark,thr,phase:moonPhase(jdOf(noonMs+43200000)),sunset:crossing(S,"sun",-0.83,false),sunrise:crossing(S,"sun",-0.83,true),
     moonrise:crossing(S,"moon",0,true),moonset:crossing(S,"moon",0,false),darkStart:dark.length?dark[0].ms:null,darkEnd:dark.length?dark[dark.length-1].ms:null};
   N.moonUp=dark.length?dark.filter(x=>x.moon>0).length/dark.length:0;
-  const hrs=[];if(dark.length){for(let h=Math.ceil(N.darkStart/3600000)*3600000;h<=N.darkEnd;h+=3600000){const w=wx?wx(h):null;if(w)hrs.push(Object.assign({ms:h},w));}}
-  N.hrs=hrs;N.hasWx=hrs.length>=Math.max(1,dark.length/3*0.6);
+  const mu=dark.filter(x=>x.moon>0);N.moonDarkFrom=mu.length?mu[0].ms:null;N.moonDarkTo=mu.length?mu[mu.length-1].ms:null;
+  // 月亮上中天：高度最高的时刻（在相邻三个采样点之间用抛物线插值）
+  N.moonTransit=null;for(let k=1;k<S.length-1;k++){const a=S[k-1].moon,b=S[k].moon,c=S[k+1].moon;if(b>a&&b>=c){N.moonTransit=S[k].ms+STEP*0.5*(a-c)/(a-2*b+c);break;}}
+  N.moonAlways=S.every(x=>x.moon>0);N.moonNever=S.every(x=>x.moon<=0);
+  const hrs=[],hrsAll=[];if(dark.length){for(let h=Math.ceil(N.darkStart/3600000)*3600000;h<=N.darkEnd;h+=3600000){const w=wx?wx(h):null;hrsAll.push({ms:h,cloud:w?w.cloud:null});if(w)hrs.push(Object.assign({ms:h},w));}}
+  N.hrs=hrs;N.hrsAll=hrsAll;N.hasWx=hrs.length>=Math.max(1,dark.length/3*0.6);
   if(N.hasWx){const avg=k=>hrs.reduce((a,x)=>a+x[k],0)/hrs.length;
     N.cloud=avg("cloud");N.hum=avg("hum");N.wind=avg("wind");N.rain=Math.max.apply(null,hrs.map(x=>x.rain||0));N.tmin=Math.min.apply(null,hrs.map(x=>x.temp));N.vis=avg("vis");
     let best=null,cur=null;for(const x of hrs){if(x.cloud<=30){cur=cur?{a:cur.a,b:x.ms,n:cur.n+1}:{a:x.ms,b:x.ms,n:1};if(!best||cur.n>best.n)best=cur;}else cur=null;}
     N.best=best;}
   return scoreNight(N);}
-function scoreNight(N){const Rs=[],moonHit=N.phase.illum*N.moonUp,mk=moonHit<0.15?"rMoon0":moonHit<0.4?"rMoon1":"rMoon2";
+function scoreNight(N){const Rs=[],moonHit=N.phase.illum*N.moonUp;N.moonHit=moonHit;N.moonLevel=moonHit<0.05?0:moonHit<0.15?1:moonHit<0.4?2:3;const mk=moonHit<0.15?"rMoon0":moonHit<0.4?"rMoon1":"rMoon2";
   if(!N.dark.length){N.score=0;N.photo=0;N.level=1;N.reasons=["rNoDark"];return N;}
   if(!N.hasWx){N.score=null;N.level=0;N.reasons=[mk,"rNoWx"];return N;}
   let s=100-N.cloud,p=100-N.cloud;
@@ -401,7 +461,27 @@ const L={zh:{app:"今夜观星",thDay:"白天",thNight:"夜晚",thRed:"红光",t
  g3t:"第 3 步：挑一个好日子",g3:"这里是今晚和之后 7 晚。点任意一天，就能看那一晚的详细情况。",
  g4t:"第 4 步：找行星",g4:"每颗行星这一晚能不能看到、几点出现、朝哪个方向看，都写在这里。",
  g5t:"第 5 步：流星雨和彗星",g5:"这里列出这一晚你能看到的流星雨和彗星。",
- g6t:"第 6 步：按你的习惯调整",g6:"右上角可以切换白天、夜晚、红光三种显示模式。在野外观星时用红光，不刺眼。点“设置”可以改语言、字体大小、时间格式和各种单位。"},
+ g6t:"第 6 步：按你的习惯调整",g6:"右上角可以切换白天、夜晚、红光三种显示模式。在野外观星时用红光，不刺眼。点“设置”可以改语言、字体大小、时间格式和各种单位。",
+ nextDay:"次日",sMoonPct:"月亮亮面比例",sAge:"月龄",ageV:"{0} 天",sMoonRST:"月出 / 上中天 / 月落",noEvt:"无",
+ moonNoEvt:"“无”表示从当天中午到次日中午这段时间里没有发生。上中天是月亮升到最高的时刻。",moonAlways:"这一晚月亮一直在地平线上，不升也不落。",moonNever:"这一晚月亮一直在地平线下。",moonRSTsub:"上中天是月亮升到最高的时刻。时间按观测地点的当地时间。",
+ sMoonInt:"月光干扰程度",mi0:"无",mi1:"弱",mi2:"中等",mi3:"强",miPer:"按天黑时段 {0} – {1} 计算，其中月亮在天上的时间是 {2} – {3}。它和上面的亮面比例是两回事：月亮再亮，只要在地平线下就不干扰。",miDown:"按天黑时段 {0} – {1} 计算，这段时间月亮一直在地平线下。",
+ bestSub:"云量不超过 30% 的最长一段",bestNoWx:"暂无天气预报",
+ hoursCap:"夜里每小时的云量（线越低，云越少，越适合观星；“—”表示这个小时没有数据）",cloudAria:"夜间逐小时云量面积图",
+ mapGridOn:"经纬网：开",mapGridOff:"经纬网：关",sGrid:"地图经纬网",on:"显示",off:"隐藏",
+ mCount0:"高峰就在今晚（{0}前后）。",mCountF:"距高峰还有 {0} 天（{1}前后）。",mCountP:"高峰已过 {0} 天（{1}前后）。",mDateOnly:"这里只按日期计算，高峰的精确时刻每年不同。",
+ about:"约 {0}",lt1:"不到 1",mLocal:"你这里预计每小时能看到{0} 颗。估算条件：{1} 前后、天气晴朗，并按你这里的夜空黑暗程度和当晚月光折算。",
+ mIdeal:"理想情况下这一晚每小时{0} 颗（指夜空极黑、流星雨中心正好在头顶时的数量，天文上叫天顶流量）；高峰当晚最多约 {1} 颗。两个数都是粗略估计。",
+ cmCurve:"亮度变化曲线",cmPred:"全部为预测值",cmMag:"{0} 等",cmNaked:"肉眼可见的界限（6 等，需要很黑的地方）",cmSel:"选中的这一晚",
+ cmCurveNote:"纵轴是星等，数字越小越亮，所以越亮的位置越高。虚线表示预测，实际亮度可能相差 1 等以上。圆点是你选的这一晚，约 {0} 等。",
+ cmA:"目前没有。近期最值得期待的是恩克彗星，预计 2027 年 2 月上旬最亮，约 6 等，需要双筒望远镜，而且那时它离太阳的方向很近，不容易找。",
+ redK:"红光亮度",exitT:"要退出红光模式吗？",exitX:"退出后屏幕会变亮，眼睛需要十几分钟才能重新适应黑暗。",exitStay:"继续用红光",exitGo:"退出红光",
+ gDisp:"显示",gUnits:"时间和单位",gObs:"观测",gOther:"其他",reset:"恢复默认设置",resetHint:"把上面所有选项恢复成刚安装时的样子。",resetT:"恢复默认设置？",
+ resetX:"会恢复：语言、字体大小、显示模式、红光亮度、时间格式、温度、风速、气压和海拔单位、夜空黑暗程度、地图经纬网。不会改变：你的位置、已保存的天气和新手引导记录。",resetOk:"恢复默认",cancel:"取消",
+ ptrPull:"继续下拉刷新天气",ptrRelease:"松开刷新",ptrBusy:"正在刷新…",ptrDone:"已刷新",ptrFail:"没有网络，仍显示保存的数据",
+ g0:"这个工具会告诉你：今晚和未来一周，你所在的地方适不适合看星星、拍星空。一共 6 步，一分钟看完。",
+ g1t:"第 1 步：看结论",g1:"分数越高越好。绿色表示适合，黄色表示勉强，红色表示不适合。圆环旁边是这一晚的最佳时段，下面几行字说明原因，比如云多不多、月光亮不亮。",
+ g2t:"第 2 步：挑一个好日子",g2:"这里是今晚和之后 7 晚。点任意一天，就能看那一晚的详细情况。",
+ g3t:"第 3 步：位置和环境",g3:"这里是你所在的纬度、经度、海拔、气压和气温，以及夜空有多黑。位置不对时点“重新定位”；打算去别处观星，点“换个地点 / 地图”。"},
 en:{app:"Stargazing Tonight",thDay:"Day",thNight:"Night",thRed:"Red",thAuto:"Auto (by sunrise and sunset)",settings:"Settings",help:"Help",install:"Install",instIOS:"On iPhone or iPad: open this page in Safari, tap the Share button at the bottom (or top) of the screen, scroll to Add to Home Screen, then tap Add. The icon will appear on your home screen and opens without a connection.",instOther:"Open the browser menu (usually three dots at the top right) and choose Install app or Add to Home screen. In Chrome or Edge on a computer you can also use the install icon at the right of the address bar.",yourLoc:"Your location",relocate:"Locate me",changePlace:"Change place / Map",
  locating:"Finding your location…",allow:"Choose Allow when your browser asks",noLoc:"No location yet",noLocSub:"Use Change place / Map to choose one",precise:"More precisely: {0}°, {1}°",
  N:"N",S:"S",E:"E",W:"W",auto:"Device location",manual:"Entered by hand",mapPt:"Picked on map",
@@ -445,20 +525,44 @@ en:{app:"Stargazing Tonight",thDay:"Day",thNight:"Night",thRed:"Red",thAuto:"Aut
  g3t:"Step 3: Pick a good night",g3:"Tonight and the next 7 nights. Choose any night to see its details.",
  g4t:"Step 4: Find the planets",g4:"For each planet: whether you can see it this night, when it appears and where to look.",
  g5t:"Step 5: Meteor showers and comets",g5:"The meteor showers and comets you can see this night.",
- g6t:"Step 6: Make it yours",g6:"At the top right, switch between Day, Night and Red display. Use Red outdoors at night; it is easy on dark-adapted eyes. Settings lets you change language, text size, time format and units."}};
+ g6t:"Step 6: Make it yours",g6:"At the top right, switch between Day, Night and Red display. Use Red outdoors at night; it is easy on dark-adapted eyes. Settings lets you change language, text size, time format and units.",
+ nextDay:"next day",sMoonPct:"Moon lit fraction",sAge:"Moon age",ageV:"{0} days",sMoonRST:"Moonrise / highest / moonset",noEvt:"none",
+ moonNoEvt:"None means it does not happen between noon and the following noon. Highest is when the Moon is at its highest point.",moonAlways:"The Moon stays above the horizon all night.",moonNever:"The Moon stays below the horizon all night.",moonRSTsub:"Highest is when the Moon reaches its highest point. Times are local to the observing place.",
+ sMoonInt:"Moonlight interference",mi0:"None",mi1:"Weak",mi2:"Moderate",mi3:"Strong",miPer:"Based on the dark hours {0} – {1}, with the Moon up from {2} to {3}. This is separate from the lit fraction above: a bright Moon below the horizon does not interfere.",miDown:"Based on the dark hours {0} – {1}. The Moon stays below the horizon the whole time.",
+ bestSub:"Longest spell with cloud at or under 30%",bestNoWx:"No forecast yet",
+ hoursCap:"Cloud cover each hour of the night (lower is clearer; a dash means no data for that hour)",cloudAria:"Area chart of hourly cloud cover overnight",
+ mapGridOn:"Grid: on",mapGridOff:"Grid: off",sGrid:"Map grid",on:"Show",off:"Hide",
+ mCount0:"Peak is tonight (around {0}).",mCountF:"{0} days until the peak (around {1}).",mCountP:"Peak was {0} days ago (around {1}).",mDateOnly:"Only the date is used here; the exact peak time shifts from year to year.",
+ about:"about {0}",lt1:"fewer than 1",mLocal:"From here, expect {0} per hour. Assumes around {1}, clear weather, your sky darkness and that night's moonlight.",
+ mIdeal:"Under ideal conditions that night: {0} per hour (a very dark sky with the shower's center overhead, known as the zenithal hourly rate); up to about {1} on peak night. Both figures are rough estimates.",
+ cmCurve:"Brightness curve",cmPred:"All values are forecasts",cmMag:"mag {0}",cmNaked:"Naked-eye limit (mag 6, very dark sky)",cmSel:"Selected night",
+ cmCurveNote:"The vertical axis is magnitude. Smaller numbers are brighter, so brighter is higher. The dashed line is a forecast and may be off by a magnitude or more. The dot is the night you selected, about mag {0}.",
+ cmA:"Not right now. The best prospect is Comet Encke, expected to peak near magnitude 6 in early February 2027. It will need binoculars and will sit close to the Sun's direction, so it will be hard to find.",
+ redK:"Red brightness",exitT:"Leave red mode?",exitX:"The screen will get brighter and your eyes will need ten minutes or more to adapt to the dark again.",exitStay:"Stay in red",exitGo:"Leave red",
+ gDisp:"Display",gUnits:"Time and units",gObs:"Observing",gOther:"Other",reset:"Restore defaults",resetHint:"Return every option above to how it was when first installed.",resetT:"Restore default settings?",
+ resetX:"Restores: language, text size, display mode, red brightness, time format, temperature, wind, pressure and altitude units, sky darkness and the map grid. Keeps: your location, saved weather and the tour record.",resetOk:"Restore",cancel:"Cancel",
+ ptrPull:"Keep pulling to refresh the weather",ptrRelease:"Release to refresh",ptrBusy:"Refreshing…",ptrDone:"Refreshed",ptrFail:"No connection. Showing saved data",
+ g0:"This tool tells you whether tonight and the coming week are good for stargazing and night photos where you are. Six steps, about a minute.",
+ g1t:"Step 1: The verdict",g1:"A higher score is better. Green is good, yellow is fair, red is poor. Next to the ring is the best time that night, and the lines below explain why, such as clouds or moonlight.",
+ g2t:"Step 2: Pick a good night",g2:"Tonight and the next 7 nights. Choose any night to see its details.",
+ g3t:"Step 3: Location and conditions",g3:"Your latitude, longitude, altitude, air pressure and temperature, and how dark your sky is. If the location is wrong, press Locate me. Planning to go elsewhere? Press Change place / Map."}};
 // 常用中文地名（离线搜索用）
 const ZH_PLACES=[["北京",39.9,116.4],["上海",31.2,121.5],["广州",23.1,113.3],["深圳",22.5,114.1],["天津",39.1,117.2],["重庆",29.6,106.5],["成都",30.7,104.1],["武汉",30.6,114.3],["西安",34.3,108.9],["南京",32.1,118.8],["杭州",30.3,120.2],["沈阳",41.8,123.4],["哈尔滨",45.8,126.6],["长春",43.9,125.3],["济南",36.7,117.0],["青岛",36.1,120.4],["郑州",34.7,113.6],["长沙",28.2,113.0],["昆明",25.0,102.7],["贵阳",26.6,106.7],["南宁",22.8,108.3],["福州",26.1,119.3],["厦门",24.5,118.1],["合肥",31.8,117.3],["南昌",28.7,115.9],["太原",37.9,112.5],["石家庄",38.0,114.5],["呼和浩特",40.8,111.7],["兰州",36.1,103.8],["西宁",36.6,101.8],["银川",38.5,106.2],["乌鲁木齐",43.8,87.6],["拉萨",29.65,91.1],["海口",20.0,110.3],["三亚",18.3,109.5],["香港",22.3,114.2],["澳门",22.2,113.5],["台北",25.0,121.5],["大连",38.9,121.6],["苏州",31.3,120.6],["敦煌",40.1,94.7],["阿里",32.5,80.1],["日喀则",29.3,88.9],["林芝",29.6,94.4],["那曲",31.5,92.1],["格尔木",36.4,94.9],["德令哈",37.4,97.4],["丽江",26.9,100.2],["大理",25.6,100.3],["香格里拉",27.8,99.7],["稻城",29.0,100.3],["漠河",53.0,122.5],["喀什",39.5,76.0],["张家口",40.8,114.9],["承德",41.0,117.9]];
 
 // ---------- 状态与工具 ----------
 const $=id=>document.getElementById(id);
 const LS={get(k){try{return JSON.parse(localStorage.getItem("stargaze."+k))}catch(e){return null}},set(k,v){try{localStorage.setItem("stargaze."+k,JSON.stringify(v))}catch(e){}}};
-const cfg=Object.assign({lang:(navigator.language||"zh").toLowerCase().indexOf("zh")===0?"zh":"en",font:16,theme:"auto",h12:0,temp:"C",wind:"kmh",press:"hPa",len:"m",lp:"auto"},LS.get("cfg")||{});
+const DEFAULTS=()=>({lang:(navigator.language||"zh").toLowerCase().indexOf("zh")===0?"zh":"en",font:16,theme:"auto",redk:100,h12:0,temp:"C",wind:"kmh",press:"hPa",len:"m",lp:"auto",grid:1});
+const cfg=Object.assign(DEFAULTS(),LS.get("cfg")||{});
 let loc=null,tz=-new Date().getTimezoneOffset()*60,wx=null,wxState=["wxLoading"],nights=[],sel=0,lp=null;
 function t(k){const a=arguments;let s=(L[cfg.lang]||L.zh)[k];if(s===undefined)s=L.zh[k];if(typeof s!=="string")return s===undefined?k:s;return s.replace(/\{(\d)\}/g,(m,i)=>a[+i+1]);}
 const pad=n=>(n<10?"0":"")+n;
 const lt=ms=>new Date(ms+tz*1000);
 function hm(ms){if(ms==null)return"—";const d=lt(ms),h=d.getUTCHours(),m=pad(d.getUTCMinutes());if(!+cfg.h12)return pad(h)+":"+m;
   const h2=h%12||12,ap=t(h<12?"am":"pm");return cfg.lang==="zh"?ap+" "+h2+":"+m:h2+":"+m+" "+ap;}
+// 跨到第二天的时刻前面加“次日”
+function hmN(ms,N){if(ms==null)return"—";return (lt(ms).getUTCDate()!==lt(N.noonMs).getUTCDate()?t("nextDay")+" ":"")+hm(ms);}
+function hourShort(ms){const h=lt(ms).getUTCHours();if(!+cfg.h12)return pad(h)+":00";const h2=h%12||12,ap=t(h<12?"am":"pm");return cfg.lang==="zh"?ap+h2:h2+" "+ap;}
 const fTemp=c=>cfg.temp==="F"?Math.round(c*9/5+32)+"°F":Math.round(c)+"°C";
 const fWind=k=>cfg.wind==="ms"?(k/3.6).toFixed(1)+" m/s":cfg.wind==="mph"?Math.round(k*0.6214)+" mph":Math.round(k)+" km/h";
 const fPress=h=>cfg.press==="mmHg"?Math.round(h*0.75006)+" mmHg":cfg.press==="inHg"?(h*0.02953).toFixed(2)+" inHg":Math.round(h)+" hPa";
@@ -470,28 +574,44 @@ function phaseName(p){const k=p.illum;return t(k<0.03?"ph0":k>0.97?"ph7":k<0.4?(
 function moonSVG(ph,size){const r=size/2-1,c=size/2,k=ph.illum,rx=Math.max(0.01,r*Math.abs(1-2*k));
   const lit="M"+c+","+(c-r)+"A"+r+","+r+" 0 0 1 "+c+","+(c+r)+"A"+rx+","+r+" 0 0 "+(k>0.5?1:0)+" "+c+","+(c-r)+"Z";
   return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 '+size+" "+size+'" aria-hidden="true"><circle cx="'+c+'" cy="'+c+'" r="'+r+'" fill="var(--bg)" stroke="var(--line)"/><path d="'+lit+'" fill="var(--star)" '+(ph.waxing?"":'transform="translate('+size+',0) scale(-1,1)"')+"/></svg>";}
-const stat=(k,v)=>'<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+"</div></div>";
+const stat=(k,v,sub,wide)=>'<div class="stat'+(wide?" wide":"")+'"><div class="k">'+k+'</div><div class="v">'+v+"</div>"+(sub?'<div class="s">'+sub+"</div>":"")+"</div>";
 
 // ---------- 显示模式、语言、字号 ----------
+let curTheme="day";
 function applyTheme(){let th=cfg.theme;
   if(th==="auto"){if(loc){const jd=jdOf(Date.now()),s=sunPos(jd);th=altAz(jd,loc.lat,loc.lon,s.ra,s.dec).alt>-4?"day":"night";}
-    else th=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"night":"day";}
-  document.documentElement.setAttribute("data-theme",th);
+    else th=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"night":"day";LS.set("last",th);}
+  curTheme=th;document.documentElement.setAttribute("data-theme",th);applyRedK(th==="red",(+cfg.redk||100)/100);
+  $("redBar").style.display=th==="red"?"":"none";$("redK").value=$("sRedK").value=cfg.redk;
+  const m=$("metaTheme");if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()||"#0a0f1f";
   [].forEach.call($("themeSeg").children,b=>b.setAttribute("aria-pressed",b.getAttribute("data-th")===th));drawMap();}
 function applyStatic(){document.documentElement.lang=cfg.lang==="zh"?"zh-CN":"en";document.documentElement.style.fontSize=cfg.font+"px";document.title=t("app");
   [].forEach.call(document.querySelectorAll("[data-t]"),e=>{e.textContent=t(e.getAttribute("data-t"));});
-  [].forEach.call(document.querySelectorAll("[data-tp]"),e=>{e.placeholder=t(e.getAttribute("data-tp"));});}
+  [].forEach.call(document.querySelectorAll("[data-tp]"),e=>{e.placeholder=t(e.getAttribute("data-tp"));});
+  $("mapGrid").textContent=t(+cfg.grid?"mapGridOn":"mapGridOff");}
 function renderAll(){applyStatic();applyTheme();showLoc();if(nights.length){renderWeek();renderNight();}}
-$("themeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;cfg.theme=b.getAttribute("data-th");LS.set("cfg",cfg);$("sTheme").value=cfg.theme;applyTheme();};
-[["sLang","lang"],["sFont","font"],["sTheme","theme"],["sH12","h12"],["sTemp","temp"],["sWind","wind"],["sPress","press"],["sLen","len"],["sLP","lp"]].forEach(p=>{
-  $(p[0]).value=cfg[p[1]];$(p[0]).onchange=()=>{cfg[p[1]]=$(p[0]).value;LS.set("cfg",cfg);if(p[1]==="lp"&&nights.length)nights.forEach(scoreNight);renderAll();};});
-$("btnSet").onclick=()=>$("setMask").classList.add("on");$("setClose").onclick=()=>$("setMask").classList.remove("on");
+// 确认弹窗：主按钮永远是“不改变现状”的那个选择
+function ask(title,text,safe,other,onOther,onSafe){$("askT").textContent=t(title);$("askX").textContent=t(text);$("askYes").textContent=t(safe);$("askNo").textContent=t(other);
+  const close=f=>()=>{$("askMask").classList.remove("on");if(f)f();};$("askYes").onclick=close(onSafe);$("askNo").onclick=close(onOther);$("askMask").classList.add("on");}
+function doSetTheme(v){cfg.theme=v;LS.set("cfg",cfg);$("sTheme").value=v;applyTheme();}
+// 正在用红光时，换到更亮的模式要先确认，防止误触（19H）
+function setTheme(v){if(curTheme==="red"&&v!=="red")ask("exitT","exitX","exitStay","exitGo",()=>doSetTheme(v),()=>{$("sTheme").value=cfg.theme;});else doSetTheme(v);}
+$("themeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;const v=b.getAttribute("data-th");if(v!==curTheme)setTheme(v);};
+const SETS=[["sLang","lang"],["sFont","font"],["sH12","h12"],["sTemp","temp"],["sWind","wind"],["sPress","press"],["sLen","len"],["sLP","lp"],["sGrid","grid"]];
+function syncSettings(){SETS.forEach(p=>{$(p[0]).value=cfg[p[1]];});$("sTheme").value=cfg.theme;$("redK").value=$("sRedK").value=cfg.redk;}
+SETS.forEach(p=>{$(p[0]).onchange=()=>{cfg[p[1]]=$(p[0]).value;LS.set("cfg",cfg);if(p[1]==="lp"&&nights.length)nights.forEach(scoreNight);renderAll();};});
+$("sTheme").onchange=()=>setTheme($("sTheme").value);
+["redK","sRedK"].forEach(id=>{$(id).oninput=()=>{cfg.redk=+$(id).value;$("redK").value=$("sRedK").value=cfg.redk;applyRedK(curTheme==="red",cfg.redk/100);};$(id).onchange=()=>LS.set("cfg",cfg);});
+$("btnReset").onclick=()=>ask("resetT","resetX","cancel","resetOk",()=>{Object.keys(cfg).forEach(k=>delete cfg[k]);Object.assign(cfg,DEFAULTS());LS.set("cfg",cfg);syncSettings();if(nights.length)nights.forEach(scoreNight);renderAll();});
+syncSettings();
+$("btnSet").onclick=()=>{syncSettings();$("setMask").classList.add("on");};$("setClose").onclick=()=>$("setMask").classList.remove("on");
 
 // ---------- 位置、环境、光污染 ----------
 function lpNow(){if(!loc)return null;const a=lightPollution(loc.lat,loc.lon);if(cfg.lp!=="auto"){a.cls=+cfg.lp;a.manual=true;}return a;}
 function showLoc(){if(!loc){$("coord").textContent=t("noLoc");$("coordSub").textContent=t("noLocSub");$("env").innerHTML="";return;}
   const la=Math.round(Math.abs(loc.lat)),lo=Math.round(Math.abs(loc.lon)),NS=t(loc.lat>=0?"N":"S"),EW=t(loc.lon>=0?"E":"W");
   $("coord").textContent=cfg.lang==="zh"?NS+" "+la+"°　"+EW+" "+lo+"°":la+"° "+NS+"  "+lo+"° "+EW;
+  $("nightLoc").textContent=$("coord").textContent+" ·";
   $("coordSub").textContent=(loc.name?(loc.src?t(loc.src):loc.name)+" · ":"")+t("precise",loc.lat.toFixed(2),loc.lon.toFixed(2));
   $("lnkWindy").href="https://www.windy.com/?clouds,"+loc.lat.toFixed(3)+","+loc.lon.toFixed(3)+",7";
   $("lnkLP").href="https://www.lightpollutionmap.info/#zoom=8&lat="+loc.lat.toFixed(3)+"&lon="+loc.lon.toFixed(3);
@@ -517,9 +637,9 @@ function loadWeather(){wx=null;wxState=["wxLoading"];
   return fetch(u,ctl?{signal:ctl.signal}:{}).then(r=>{if(!r.ok)throw 0;return r.json();}).then(j=>{clearTimeout(timer);useWx(j,true);
     LS.set("wx",{lat:loc.lat,lon:loc.lon,t:Date.now(),j:{utc_offset_seconds:j.utc_offset_seconds,elevation:j.elevation,hourly:j.hourly,current:j.current}});}).catch(()=>{clearTimeout(timer);fail();});}
 
-function compute(){const b=lt(Date.now()-6*3600000);nights=[];
+function compute(keep){const prev=sel,b=lt(Date.now()-6*3600000);nights=[];
   for(let n=0;n<8;n++)nights.push(buildNight(Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),b.getUTCDate()+n,12)-tz*1000,loc.lat,loc.lon,wx?wxLookup:null));
-  sel=0;renderAll();}
+  sel=keep===true?Math.min(prev,nights.length-1):0;renderAll();}
 
 // ---------- 一周与当晚 ----------
 function nightLabel(i){return i===0?t("tonight"):i===1?t("tomorrow"):t("wk")[lt(nights[i].noonMs).getUTCDay()];}
@@ -534,14 +654,52 @@ function renderNight(){const N=nights[sel],col=["--line","--bad","--warn","--ok"
   $("subVerdict").innerHTML=N.score==null?"":"<span>"+t("byEye")+" "+pl(N.score)+"</span><span>"+t("byPhoto")+" "+pl(N.photo)+"</span>";
   const rs=N.reasons.slice();if(lp&&lp.cls>=5&&N.dark.length)rs.push("rLP");
   $("reasons").innerHTML=rs.map(r=>"<li>"+t(r)+"</li>").join("");
-  const st=[stat(t("sDark"),N.dark.length?hm(N.darkStart)+" – "+hm(N.darkEnd):t("sNoDark")),stat(t("sSun"),hm(N.sunset)+" / "+hm(N.sunrise)),stat(t("sMoon"),phaseName(N.phase)),
-    stat(t("sMoonPct"),Math.round(N.phase.illum*100)+"%"),stat(t("sMoonRS"),hm(N.moonrise)+" / "+hm(N.moonset))];
-  if(N.hasWx)st.push(stat(t("sBest"),N.best?hm(N.best.a)+" – "+hm(Math.min(N.best.b+3600000,N.darkEnd)):t("sNoBest")),stat(t("sCloud"),Math.round(N.cloud)+"%"),stat(t("sTmin"),fTemp(N.tmin)),stat(t("sHumWind"),Math.round(N.hum)+"% / "+fWind(N.wind)));
+  const bt=$("bestT"),bs=$("bestSub");
+  if(!N.hasWx){bt.textContent="—";bs.textContent=t(N.dark.length?"bestNoWx":"sNoDark");}
+  else if(N.best){bt.innerHTML="<span>"+hmN(N.best.a,N)+"</span> – <span>"+hmN(Math.min(N.best.b+3600000,N.darkEnd),N)+"</span>";bs.textContent=t("bestSub");}
+  else{bt.textContent="—";bs.textContent=t("sNoBest");}
+  const mt=x=>x==null?t("noEvt"):hmN(x,N),anyNull=N.moonrise==null||N.moonTransit==null||N.moonset==null;
+  const moonSub=N.moonAlways?t("moonAlways"):N.moonNever?t("moonNever"):anyNull?t("moonNoEvt"):t("moonRSTsub");
+  const miSub=!N.dark.length?"":N.moonDarkFrom==null?t("miDown",hm(N.darkStart),hmN(N.darkEnd,N)):t("miPer",hm(N.darkStart),hmN(N.darkEnd,N),hmN(N.moonDarkFrom,N),hmN(N.moonDarkTo,N));
+  const st=[stat(t("sDark"),N.dark.length?hm(N.darkStart)+" – "+hmN(N.darkEnd,N):t("sNoDark")),stat(t("sSun"),hm(N.sunset)+" / "+hmN(N.sunrise,N)),stat(t("sMoon"),phaseName(N.phase)),
+    stat(t("sAge"),t("ageV",N.phase.age.toFixed(1))),stat(t("sMoonPct"),Math.round(N.phase.illum*100)+"%")];
+  if(N.hasWx)st.push(stat(t("sCloud"),Math.round(N.cloud)+"%"),stat(t("sTmin"),fTemp(N.tmin)),stat(t("sHumWind"),Math.round(N.hum)+"% / "+fWind(N.wind)));
+  st.push(stat(t("sMoonRST"),mt(N.moonrise)+" / "+mt(N.moonTransit)+" / "+mt(N.moonset),moonSub,true),stat(t("sMoonInt"),t("mi"+N.moonLevel),miSub,true));
   $("stats").innerHTML=st.join("");
-  $("hoursBox").style.display=N.hasWx?"":"none";
-  if(N.hasWx){$("hours").innerHTML=N.hrs.map(x=>'<div title="'+hm(x.ms)+" "+x.cloud+'%" style="height:'+Math.max(4,x.cloud)+"%;background:var("+(x.cloud<=30?"--good":x.cloud<=60?"--warn":"--bad")+')"></div>').join("");
-    $("hlabels").innerHTML="<span>"+hm(N.hrs[0].ms)+"</span><span>"+hm(N.hrs[N.hrs.length>>1].ms)+"</span><span>"+hm(N.hrs[N.hrs.length-1].ms)+"</span>";}
+  $("hoursBox").style.display=N.hasWx?"":"none";if(N.hasWx)drawCloud(N);
   renderPlanets(N);renderEvents(N);}
+
+// 逐小时云量：渐变面积图，带 0–100% 纵轴和每小时数值；缺数据的小时断开，不当成 0（12C/D/E）
+function drawCloud(N){const box=$("hours"),H=N.hrsAll,n=H.length;if(!n){box.innerHTML="";return;}
+  const L=42,Rm=12,T=24,B=40,ht=200,step=Math.max(+cfg.h12?44:38,((box.clientWidth||600)-L-Rm)/n),W=Math.round(L+Rm+step*n);
+  const y=v=>T+(100-v)/100*(ht-T-B),x=i=>L+step*(i+0.5),base=y(0),f=v=>v.toFixed(1);
+  let o='<svg width="'+W+'" height="'+ht+'" role="img" aria-label="'+t("cloudAria")+'"><defs><linearGradient id="cg" gradientUnits="userSpaceOnUse" x1="0" y1="'+y(100)+'" x2="0" y2="'+base+'"><stop offset="0" style="stop-color:var(--bad);stop-opacity:.8"/><stop offset=".55" style="stop-color:var(--warn);stop-opacity:.5"/><stop offset="1" style="stop-color:var(--good);stop-opacity:.25"/></linearGradient></defs>';
+  [100,75,50,25,0].forEach(v=>{o+='<line x1="'+L+'" x2="'+(W-Rm)+'" y1="'+f(y(v))+'" y2="'+f(y(v))+'" style="stroke:var('+(v?"--line":"--muted")+')" stroke-width="'+(v?1:2)+'"/><text x="'+(L-6)+'" y="'+f(y(v)+4)+'" text-anchor="end" font-size="11" style="fill:var(--muted)">'+v+"%</text>";});
+  let run=[];const flush=()=>{if(!run.length)return;
+    if(run.length===1){const i=run[0];o+='<rect x="'+f(x(i)-step*0.3)+'" y="'+f(y(H[i].cloud))+'" width="'+f(step*0.6)+'" height="'+f(base-y(H[i].cloud))+'" fill="url(#cg)"/>';}
+    else{const pts=run.map(i=>f(x(i))+","+f(y(H[i].cloud))).join(" L");
+      o+='<path d="M'+f(x(run[0]))+","+f(base)+" L"+pts+" L"+f(x(run[run.length-1]))+","+f(base)+'Z" fill="url(#cg)"/><path d="M'+pts+'" fill="none" style="stroke:var(--text)" stroke-width="2" stroke-linejoin="round"/>';}
+    run=[];};
+  H.forEach((h,i)=>{if(h.cloud==null)flush();else run.push(i);});flush();
+  H.forEach((h,i)=>{const d=lt(h.ms),first=i===0||d.getUTCHours()===0;
+    o+='<text x="'+f(x(i))+'" y="'+(ht-B+15)+'" text-anchor="middle" font-size="11" style="fill:var(--muted)">'+hourShort(h.ms)+"</text>";
+    if(first)o+='<text x="'+f(x(i))+'" y="'+(ht-B+30)+'" text-anchor="middle" font-size="11" style="fill:var(--text)">'+dateStr(d)+"</text>";
+    if(h.cloud==null)o+='<text x="'+f(x(i))+'" y="'+f(y(50)+4)+'" text-anchor="middle" font-size="13" style="fill:var(--muted)">—</text>';
+    else o+='<circle cx="'+f(x(i))+'" cy="'+f(y(h.cloud))+'" r="3" style="fill:var(--text)"><title>'+hm(h.ms)+" "+h.cloud+'%</title></circle><text x="'+f(x(i))+'" y="'+f(y(h.cloud)-7)+'" text-anchor="middle" font-size="11" font-weight="600" style="fill:var(--text)">'+Math.round(h.cloud)+"%</text>";});
+  box.innerHTML=o+"</svg>";}
+// 彗星亮度曲线：越亮越高，虚线表示预测（18F）
+function drawComet(el,c,mid){const W=Math.max(el.clientWidth||520,320),ht=210,L=52,Rm=14,T=26,B=30,pts=[];
+  for(let ms=c.from;ms<=c.to;ms+=2*86400000)pts.push([ms,cometMag(c,jdOf(ms))]);
+  const ms0=c.from,ms1=c.to,mags=pts.map(p=>p[1]),m0=Math.min(6,Math.floor(Math.min.apply(null,mags))),m1=Math.ceil(Math.max.apply(null,mags));
+  const x=ms=>L+(ms-ms0)/(ms1-ms0)*(W-L-Rm),y=m=>T+(m-m0)/(m1-m0)*(ht-T-B),f=v=>v.toFixed(1);
+  let o='<svg width="'+W+'" height="'+ht+'" role="img" aria-label="'+t("cmCurve")+'">';
+  for(let m=m0;m<=m1;m++){if(m1-m0>7&&(m-m0)%2)continue;o+='<line x1="'+L+'" x2="'+(W-Rm)+'" y1="'+f(y(m))+'" y2="'+f(y(m))+'" style="stroke:var(--line)"/><text x="'+(L-6)+'" y="'+f(y(m)+4)+'" text-anchor="end" font-size="11" style="fill:var(--muted)">'+t("cmMag",m)+"</text>";}
+  const d0=new Date(ms0);for(let k=0;k<8;k++){const ms=Date.UTC(d0.getUTCFullYear(),d0.getUTCMonth()+k,1);if(ms<ms0||ms>ms1)continue;
+    o+='<line x1="'+f(x(ms))+'" x2="'+f(x(ms))+'" y1="'+T+'" y2="'+(ht-B)+'" style="stroke:var(--line)"/><text x="'+f(x(ms))+'" y="'+(ht-B+16)+'" text-anchor="middle" font-size="11" style="fill:var(--muted)">'+t("date",new Date(ms).getUTCMonth()+1,1)+"</text>";}
+  if(m0<=6)o+='<line x1="'+L+'" x2="'+(W-Rm)+'" y1="'+f(y(6))+'" y2="'+f(y(6))+'" style="stroke:var(--muted)" stroke-dasharray="2 4"/><text x="'+(L+6)+'" y="'+f(y(6)-5)+'" font-size="11" style="fill:var(--muted)">'+t("cmNaked")+"</text>";
+  o+='<path d="M'+pts.map(p=>f(x(p[0]))+","+f(y(p[1]))).join(" L")+'" fill="none" style="stroke:var(--text)" stroke-width="2" stroke-dasharray="6 5"/>';
+  if(mid>=ms0&&mid<=ms1){const m=cometMag(c,jdOf(mid)),right=x(mid)>W-110;o+='<circle cx="'+f(x(mid))+'" cy="'+f(y(m))+'" r="5" style="fill:var(--star);stroke:var(--panel2)" stroke-width="2"/><text x="'+f(x(mid)+(right?-9:9))+'" y="'+f(y(m)+(m-m0<1.2?16:-8))+'" text-anchor="'+(right?"end":"start")+'" font-size="12" font-weight="600" style="fill:var(--text)">'+dateStr(lt(mid))+" · "+t("cmMag",m.toFixed(1))+"</text>";}
+  el.innerHTML=o+"</svg>";}
 
 function renderPlanets(N){const mid=jdOf(N.noonMs+43200000),out=[];
   PLANETS.forEach(k=>{const p=planetPos(k,mid),faint=k==="uranus"||k==="neptune",o=objNight(N,loc.lat,loc.lon,p,faint?-12:-6,k==="mercury"?3:6);
@@ -550,18 +708,21 @@ function renderPlanets(N){const mid=jdOf(N.noonMs+43200000),out=[];
       (ok?t("plWin",hm(o.from),hm(o.to),hm(o.best.ms),dirName(o.best.az),Math.round(o.best.alt))+" ":t(sunny?"plSun":"plDown")+" ")+t("plRS",hm(o.rise),hm(o.set))+"</p></div>");});
   $("planets").innerHTML=out.join("");}
 
-function renderEvents(N){const out=[],mid=N.noonMs+43200000,moonBad=N.phase.illum*N.moonUp>0.4,bright=lp&&lp.cls>=5,thr=N.thr==null?-6:N.thr+0.01;
-  SHOWERS.forEach(sh=>{if(!showerActive(sh,mid))return;const b=objNight(N,loc.lat,loc.lon,sh,thr,15).best,dp=Math.round(daysTo(sh.p,mid));
-    const peak=dp===0?t("mPeak0"):dp>0?t("mPeakF",dp):t("mPeakP",-dp),ok=!!b,cls=!ok?"no":(moonBad||bright||Math.abs(dp)>3)?"maybe":"yes",dot=cfg.lang==="zh"?"。":". ";
-    out.push('<div class="ev '+cls+'"><h3>'+nm(sh)+'<span class="pill '+(cls==="yes"?"l4":cls==="maybe"?"l2":"l1")+'">'+t(!ok?"mNo":cls==="yes"?"mYes":"mFew")+"</span></h3><p>"+peak+dot+t("mRate",sh.z)+'</p><p class="muted">'+
+function renderEvents(N){const out=[],mid=N.noonMs+43200000,moonBad=N.moonLevel>=3,bright=lp&&lp.cls>=5,thr=N.thr==null?-6:N.thr+0.01,dot=cfg.lang==="zh"?"。":".";
+  SHOWERS.forEach(sh=>{if(!showerActive(sh,mid))return;const b=objNight(N,loc.lat,loc.lon,sh,thr,15).best,dp=Math.round(daysTo(sh.p,mid)),pd=t("date",sh.p[0],sh.p[1]);
+    const count=dp===0?t("mCount0",pd):dp>0?t("mCountF",dp,pd):t("mCountP",-dp,pd),rate=meteorRate(sh,dp,b?b.alt:0,lp?lp.cls:4,N.moonHit),num=v=>v<1?t("lt1"):t("about",Math.round(v));
+    const ok=!!b,cls=!ok?"no":rate.local>=10?"yes":"maybe";
+    out.push('<div class="ev '+cls+'"><h3>'+nm(sh)+'<span class="pill '+(cls==="yes"?"l4":cls==="maybe"?"l2":"l1")+'">'+t(!ok?"mNo":cls==="yes"?"mYes":"mFew")+"</span></h3><p><b>"+count+"</b> "+t("mDateOnly")+"</p>"+
+      (ok?"<p><b>"+t("mLocal",num(rate.local),hm(b.ms))+"</b></p>":"")+"<p>"+t("mIdeal",num(rate.ideal),sh.z)+'</p><p class="muted">'+
       (ok?t("mWhere",hm(b.ms),dirName(b.az),Math.round(b.alt),t("up90"))+(moonBad?" "+t("mMoon"):"")+(bright?" "+t("mLP"):""):t("mLow"))+"</p></div>");});
-  let any=false;COMETS.forEach(c=>{if(mid<c.from||mid>c.to)return;any=true;const p=cometPos(c,jdOf(mid)),b=objNight(N,loc.lat,loc.lon,p,thr,10).best,tier=c.tiers.filter(x=>mid<x[0])[0]||c.tiers[c.tiers.length-1];
-    out.push('<div class="ev '+(b?"maybe":"no")+'"><h3>'+nm(c)+'<span class="pill '+(b?"l2":"l1")+'">'+t(b?"cmIn":"cmOut")+"</span></h3><p>"+t("cmNote")+" "+t(tier[1])+(cfg.lang==="zh"?"。":".")+'</p><p class="muted">'+
-      (b?t("cmWhere",hm(b.ms),dirName(b.az),Math.round(b.alt))+(p.elong<25?" "+t("cmNear"):""):t("cmDown"))+"</p></div>");});
+  let any=false;COMETS.forEach((c,ci)=>{if(mid<c.from||mid>c.to)return;any=true;const p=cometPos(c,jdOf(mid)),b=objNight(N,loc.lat,loc.lon,p,thr,10).best,mag=cometMag(c,jdOf(mid)),tier=mag>10?"cmT1":mag>8?"cmT2":"cmT3";
+    out.push('<div class="ev '+(b?"maybe":"no")+'"><h3>'+nm(c)+'<span class="pill '+(b?"l2":"l1")+'">'+t(b?"cmIn":"cmOut")+"</span></h3><p>"+t("cmNote")+" "+t(tier)+dot+'</p><p class="muted">'+
+      (b?t("cmWhere",hm(b.ms),dirName(b.az),Math.round(b.alt))+(p.elong<25?" "+t("cmNear"):""):t("cmDown"))+'</p><p style="margin-top:.6rem"><b>'+t("cmCurve")+'</b> <span class="pill l0">'+t("cmPred")+'</span></p><div class="chartscroll cm" data-c="'+ci+'"></div><p class="muted">'+t("cmCurveNote",mag.toFixed(1))+"</p></div>");});
   out.push(any?'<div class="ev"><h3>'+t("cmQ")+'</h3><p class="muted">'+t("cmA")+"</p></div>":'<div class="ev"><h3>'+t("comet")+'</h3><p class="muted">'+t("cmNone")+"</p></div>");
   SHOWERS.filter(sh=>!showerActive(sh,mid)).map(sh=>({sh,d:daysTo(sh.p,mid)})).filter(x=>x.d>0&&x.d<=75).sort((a,b)=>a.d-b.d).slice(0,2).forEach(x=>{
     out.push('<div class="ev"><h3>'+nm(x.sh)+'<span class="pill l0">'+t("mSoon")+'</span></h3><p class="muted">'+t("mSoonT",Math.round(x.d),t("date",x.sh.p[0],x.sh.p[1]),x.sh.z)+"</p></div>");});
-  $("events").innerHTML=out.join("");}
+  $("events").innerHTML=out.join("");
+  [].forEach.call($("events").querySelectorAll(".cm"),el=>drawComet(el,COMETS[+el.getAttribute("data-c")],mid));}
 
 // ---------- 定位与选点 ----------
 function setLoc(l){loc=l;LS.set("loc",l);showLoc();wxState=["wxLoading"];$("updated").textContent=t("wxLoading");
@@ -599,8 +760,8 @@ function drawMap(){const c=$("map");if(!c||!$("placeMask").classList.contains("o
   x.fillStyle=col("--sea");x.fillRect(0,0,w,h);x.fillStyle=col("--land");
   LAND.forEach(r=>{x.beginPath();for(let i=0;i<r.length;i+=2){const px=X(r[i]/10),py=Y(r[i+1]/10);i?x.lineTo(px,py):x.moveTo(px,py);}x.closePath();x.fill();});
   const g=map.z>=20?2:map.z>=8?5:map.z>=4?10:30;x.strokeStyle=col("--line");x.fillStyle=col("--muted");x.lineWidth=1;x.font="11px sans-serif";x.globalAlpha=.7;
-  for(let lo=-180;lo<=180;lo+=g){const px=X(lo);if(px<0||px>w)continue;x.beginPath();x.moveTo(px,0);x.lineTo(px,h);x.stroke();x.fillText(lo+"°",px+2,11);}
-  for(let la=-80;la<=80;la+=g){const py=Y(la);if(py<0||py>h)continue;x.beginPath();x.moveTo(0,py);x.lineTo(w,py);x.stroke();x.fillText(la+"°",2,py-2);}
+  if(+cfg.grid){for(let lo=-180;lo<=180;lo+=g){const px=X(lo);if(px<0||px>w)continue;x.beginPath();x.moveTo(px,0);x.lineTo(px,h);x.stroke();x.fillText(lo+"°",px+2,11);}
+  for(let la=-80;la<=80;la+=g){const py=Y(la);if(py<0||py>h)continue;x.beginPath();x.moveTo(0,py);x.lineTo(w,py);x.stroke();x.fillText(la+"°",2,py-2);}}
   x.globalAlpha=1;const minPop=map.z>=25?1e5:map.z>=10?5e5:map.z>=5?2e6:5e6;const used=[];x.fillStyle=col("--text");
   cities().some(ct=>{if(!ct.n||ct.pop<minPop)return !ct.n;const px=X(ct.lon),py=Y(ct.lat);if(px<0||px>w||py<0||py>h)return false;
     x.beginPath();x.arc(px,py,2,0,7);x.fill();if(!used.some(u=>Math.abs(u[0]-px)<70&&Math.abs(u[1]-py)<13)){x.fillText(ct.n,px+4,py+4);used.push([px,py]);}return false;});
@@ -622,13 +783,14 @@ function zoomMap(f){map.z=Math.max(1.5,Math.min(120,map.z*f));drawMap();}
     c.addEventListener("touchstart",e=>each(e,down),{passive:false});c.addEventListener("touchmove",e=>each(e,move),{passive:false});c.addEventListener("touchend",e=>each(e,up),{passive:false});
     c.addEventListener("mousedown",e=>down("m",xy(e)));c.addEventListener("mousemove",e=>move("m",xy(e)));c.addEventListener("mouseup",e=>up("m",xy(e)));}
   c.addEventListener("wheel",e=>{e.preventDefault();zoomMap(e.deltaY<0?1.25:0.8);},{passive:false});
+  $("mapGrid").onclick=()=>{cfg.grid=+cfg.grid?0:1;LS.set("cfg",cfg);$("sGrid").value=cfg.grid;$("mapGrid").textContent=t(+cfg.grid?"mapGridOn":"mapGridOff");drawMap();};
   $("mapIn").onclick=()=>zoomMap(1.6);$("mapOut").onclick=()=>zoomMap(1/1.6);window.addEventListener("resize",drawMap);
   $("btnMapUse").onclick=()=>{if(!map.pick)return;closePlace();setLoc({lat:map.pick.lat,lon:map.pick.lon,name:"map",src:"mapPt"});};})();
 
 // ---------- 新手引导 ----------
-const STEPS=[null,"secLoc","secNight","secWeek","secPlanets","secEvents","themeSeg"];let gi=0;
+const STEPS=[null,"secNight","secWeek","secLoc","secPlanets","secEvents","themeSeg"];let gi=0;
 function clearSpot(){[].forEach.call(document.querySelectorAll(".spot"),x=>x.classList.remove("spot"));}
-function showStep(){clearSpot();const id=STEPS[gi],g=$("guide");$("placeMask").classList.remove("on");$("setMask").classList.remove("on");
+function showStep(){clearSpot();const id=STEPS[gi],g=$("guide");["placeMask","setMask","askMask"].forEach(m=>$(m).classList.remove("on"));
   $("gStep").textContent=gi?gi+" / "+(STEPS.length-1):t("guide");$("gTitle").textContent=t("g"+gi+"t");$("gText").textContent=t("g"+gi);$("gNext").textContent=t(gi===STEPS.length-1?"start":"next");
   g.classList.add("on");g.classList.remove("top");
   if(id){const el=$(id);el.classList.add("spot");try{el.scrollIntoView({block:"center"})}catch(e){el.scrollIntoView()}
@@ -653,9 +815,22 @@ $("gNext").onclick=()=>{if(++gi>=STEPS.length)endGuide();else showStep();};$("gS
   btn.onclick=()=>{if(ev){ev.prompt();ev=null;return;}$("instText").textContent=t(ios?"instIOS":"instOther");$("instMask").classList.add("on");};
   $("instClose").onclick=()=>$("instMask").classList.remove("on");})();
 
+// ---------- 手机上在页面顶部下拉刷新天气（21D）：保留地点和选中的日期 ----------
+(function(){const el=$("ptr");let y0=null,dist=0,busy=false;
+  const blocked=()=>!!document.querySelector(".mask.on,.guide.on");
+  window.addEventListener("touchstart",e=>{y0=null;if(busy||!loc||blocked()||window.scrollY>0||e.touches.length!==1)return;
+    if(e.target.closest&&e.target.closest("#map,.chartscroll,input,select,button"))return;y0=e.touches[0].clientY;dist=0;},{passive:true});
+  window.addEventListener("touchmove",e=>{if(y0===null)return;dist=e.touches[0].clientY-y0;if(dist<=0||window.scrollY>0){el.style.height="0";dist=0;return;}
+    if(e.cancelable)e.preventDefault();el.style.height=Math.min(56,dist/2)+"px";el.textContent=t(dist>=110?"ptrRelease":"ptrPull");},{passive:false});
+  const end=()=>{if(y0===null)return;const go=dist>=110&&!busy;y0=null;if(!go){el.style.height="0";return;}
+    busy=true;el.style.height="2.6rem";el.textContent=t("ptrBusy");
+    loadWeather().then(()=>{compute(true);el.textContent=t(wx&&wx.live?"ptrDone":"ptrFail");setTimeout(()=>{el.style.height="0";busy=false;},1000);});};
+  window.addEventListener("touchend",end);window.addEventListener("touchcancel",()=>{y0=null;if(!busy)el.style.height="0";});})();
+let rzT=null;window.addEventListener("resize",()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(nights.length)renderNight();},150);});
+
 // ---------- 启动 ----------
 applyStatic();applyTheme();$("coord").textContent=t("locating");
-window.addEventListener("online",()=>{if(loc&&(!wx||!wx.live))loadWeather().then(compute);});
+window.addEventListener("online",()=>{if(loc&&(!wx||!wx.live))loadWeather().then(()=>compute(true));});
 setInterval(()=>{if(cfg.theme==="auto")applyTheme();},300000);
 const saved=LS.get("loc");if(saved&&typeof saved.lat==="number")setLoc(saved);else locate();
 </script>
