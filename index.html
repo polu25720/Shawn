@@ -383,21 +383,26 @@ function buildNight(noonMs,lat,lon,wx){const S=[];
   N.hrs=hrs;N.hrsAll=hrsAll;N.hasWx=hrs.length>=Math.max(1,dark.length/3*0.6);
   if(N.hasWx){const avg=k=>hrs.reduce((a,x)=>a+x[k],0)/hrs.length;
     N.cloud=avg("cloud");N.hum=avg("hum");N.wind=avg("wind");N.rain=Math.max.apply(null,hrs.map(x=>x.rain||0));N.tmin=Math.min.apply(null,hrs.map(x=>x.temp));N.vis=avg("vis");
-    let best=null,cur=null;for(const x of hrs){if(x.cloud<=30){cur=cur?{a:cur.a,b:x.ms,n:cur.n+1}:{a:x.ms,b:x.ms,n:1};if(!best||cur.n>best.n)best=cur;}else cur=null;}
-    N.best=best;}
+    // 每个小时有没有月光：月亮在天上，而且亮面比例不低于 15%
+    for(const x of hrs){const k=Math.max(0,Math.min(S.length-1,Math.round((x.ms+1800000-noonMs)/STEP)));x.moon=N.phase.illum>=0.15&&S[k].moon>0;}
+    const longest=ok=>{let best=null,cur=null;for(const x of hrs){if(ok(x)){cur=cur?{a:cur.a,b:x.ms,n:cur.n+1}:{a:x.ms,b:x.ms,n:1};if(!best||cur.n>best.n)best=cur;}else cur=null;}return best;};
+    // 最佳时段：先找云少且没有月光的最长一段（至少 2 小时，或不比只看云量的那段短），找不到再只看云量
+    const clear=longest(x=>x.cloud<=30),dark2=longest(x=>x.cloud<=30&&!x.moon);
+    if(dark2&&(dark2.n>=2||dark2.n>=clear.n)){N.best=dark2;N.bestMoon=false;}
+    else{N.best=clear;N.bestMoon=!!clear&&hrs.some(x=>x.ms>=clear.a&&x.ms<=clear.b&&x.moon);}}
   return scoreNight(N);}
 function scoreNight(N){const Rs=[],moonHit=N.phase.illum*N.moonUp;N.moonHit=moonHit;N.moonLevel=moonHit<0.05?0:moonHit<0.15?1:moonHit<0.4?2:3;const mk=moonHit<0.15?"rMoon0":moonHit<0.4?"rMoon1":"rMoon2";
-  if(!N.dark.length){N.score=0;N.photo=0;N.level=1;N.reasons=["rNoDark"];return N;}
+  if(!N.dark.length){N.score=0;N.photo=0;N.deep=0;N.level=1;N.reasons=["rNoDark"];return N;}
   if(!N.hasWx){N.score=null;N.level=0;N.reasons=[mk,"rNoWx"];return N;}
-  let s=100-N.cloud,p=100-N.cloud;
+  let s=100-N.cloud,p=100-N.cloud,g=100-N.cloud;
   Rs.push(N.cloud<20?"rCloud0":N.cloud<50?"rCloud1":N.cloud<80?"rCloud2":"rCloud3");
-  s-=moonHit*35;p-=moonHit*50;Rs.push(mk);
-  if(N.rain>=50){s-=20;p-=20;Rs.push("rRain");}
-  if(N.hum>=90){s-=8;p-=12;Rs.push("rHum");}
-  if(N.wind>=30){s-=5;p-=15;Rs.push("rWind");}
-  if(N.vis<8000){s-=10;p-=10;Rs.push("rVis");}
+  s-=moonHit*40;p-=moonHit*60;g-=moonHit*85;Rs.push(mk);
+  if(N.rain>=50){s-=20;p-=20;g-=20;Rs.push("rRain");}
+  if(N.hum>=90){s-=8;p-=12;g-=12;Rs.push("rHum");}
+  if(N.wind>=30){s-=5;p-=15;g-=15;Rs.push("rWind");}
+  if(N.vis<8000){s-=10;p-=10;g-=15;Rs.push("rVis");}
   const cl=x=>Math.max(0,Math.min(100,Math.round(x)));
-  N.score=cl(s);N.photo=cl(p);N.level=lvl(N.score);N.reasons=Rs;return N;}
+  N.score=cl(s);N.photo=cl(p);N.deep=cl(g);N.level=lvl(N.score);N.reasons=Rs;return N;}
 const lvl=s=>s>=75?4:s>=55?3:s>=35?2:1;
 // 某个天体在这一晚：minSun 为太阳需要低于的高度，minAlt 为天体最低高度
 function objNight(N,lat,lon,pos,minSun,minAlt){let best=null,a=null,b=null;const tr=[];
@@ -465,7 +470,7 @@ const L={zh:{app:"今夜观星",thDay:"白天",thNight:"夜晚",thRed:"红光",t
  nextDay:"次日",sMoonPct:"月亮亮面比例",sAge:"月龄",ageV:"{0} 天",sMoonRST:"月出 / 上中天 / 月落",noEvt:"无",
  moonNoEvt:"“无”表示从当天中午到次日中午这段时间里没有发生。上中天是月亮升到最高的时刻。",moonAlways:"这一晚月亮一直在地平线上，不升也不落。",moonNever:"这一晚月亮一直在地平线下。",moonRSTsub:"上中天是月亮升到最高的时刻。时间按观测地点的当地时间。",
  sMoonInt:"月光干扰程度",mi0:"无",mi1:"弱",mi2:"中等",mi3:"强",miPer:"按天黑时段 {0} – {1} 计算，其中月亮在天上的时间是 {2} – {3}。它和上面的亮面比例是两回事：月亮再亮，只要在地平线下就不干扰。",miDown:"按天黑时段 {0} – {1} 计算，这段时间月亮一直在地平线下。",
- bestSub:"云量不超过 30% 的最长一段",bestNoWx:"暂无天气预报",
+ bestSubDark:"云量不超过 30%，没有月光干扰",bestSubMoon:"云量不超过 30%，但这段时间有月光",byDeep:"拍银河和暗弱天体",bestNoWx:"暂无天气预报",
  hoursCap:"夜里每小时的云量（线越低，云越少，越适合观星；“—”表示这个小时没有数据）",cloudAria:"夜间逐小时云量面积图",
  mapGridOn:"经纬网：开",mapGridOff:"经纬网：关",sGrid:"地图经纬网",on:"显示",off:"隐藏",
  mCount0:"高峰就在今晚（{0}前后）。",mCountF:"距高峰还有 {0} 天（{1}前后）。",mCountP:"高峰已过 {0} 天（{1}前后）。",mDateOnly:"这里只按日期计算，高峰的精确时刻每年不同。",
@@ -529,7 +534,7 @@ en:{app:"Stargazing Tonight",thDay:"Day",thNight:"Night",thRed:"Red",thAuto:"Aut
  nextDay:"next day",sMoonPct:"Moon lit fraction",sAge:"Moon age",ageV:"{0} days",sMoonRST:"Moonrise / highest / moonset",noEvt:"none",
  moonNoEvt:"None means it does not happen between noon and the following noon. Highest is when the Moon is at its highest point.",moonAlways:"The Moon stays above the horizon all night.",moonNever:"The Moon stays below the horizon all night.",moonRSTsub:"Highest is when the Moon reaches its highest point. Times are local to the observing place.",
  sMoonInt:"Moonlight interference",mi0:"None",mi1:"Weak",mi2:"Moderate",mi3:"Strong",miPer:"Based on the dark hours {0} – {1}, with the Moon up from {2} to {3}. This is separate from the lit fraction above: a bright Moon below the horizon does not interfere.",miDown:"Based on the dark hours {0} – {1}. The Moon stays below the horizon the whole time.",
- bestSub:"Longest spell with cloud at or under 30%",bestNoWx:"No forecast yet",
+ bestSubDark:"Cloud at or under 30%, no moonlight",bestSubMoon:"Cloud at or under 30%, but the Moon is up",byDeep:"Milky Way and faint objects",bestNoWx:"No forecast yet",
  hoursCap:"Cloud cover each hour of the night (lower is clearer; a dash means no data for that hour)",cloudAria:"Area chart of hourly cloud cover overnight",
  mapGridOn:"Grid: on",mapGridOff:"Grid: off",sGrid:"Map grid",on:"Show",off:"Hide",
  mCount0:"Peak is tonight (around {0}).",mCountF:"{0} days until the peak (around {1}).",mCountP:"Peak was {0} days ago (around {1}).",mDateOnly:"Only the date is used here; the exact peak time shifts from year to year.",
@@ -651,12 +656,12 @@ function renderNight(){const N=nights[sel],col=["--line","--bad","--warn","--ok"
   $("score").textContent=N.score==null?"?":N.score;$("ring").style.setProperty("--p",N.score||0);$("ring").style.setProperty("--c","var("+col+")");
   $("verdict").textContent=N.level?t("lv"+N.level)+t("vSuffix"):t("lv0");$("verdict").style.color="var("+col+")";
   const pl=x=>'<span class="pill l'+lvl(x)+'">'+t("lv"+lvl(x))+"</span>";
-  $("subVerdict").innerHTML=N.score==null?"":"<span>"+t("byEye")+" "+pl(N.score)+"</span><span>"+t("byPhoto")+" "+pl(N.photo)+"</span>";
+  $("subVerdict").innerHTML=N.score==null?"":"<span>"+t("byEye")+" "+pl(N.score)+"</span><span>"+t("byPhoto")+" "+pl(N.photo)+"</span><span>"+t("byDeep")+" "+pl(Math.max(0,N.deep-(lp?[0,0,0,10,30,50][lp.cls-1]:0)))+"</span>";
   const rs=N.reasons.slice();if(lp&&lp.cls>=5&&N.dark.length)rs.push("rLP");
   $("reasons").innerHTML=rs.map(r=>"<li>"+t(r)+"</li>").join("");
   const bt=$("bestT"),bs=$("bestSub");
   if(!N.hasWx){bt.textContent="—";bs.textContent=t(N.dark.length?"bestNoWx":"sNoDark");}
-  else if(N.best){bt.innerHTML="<span>"+hmN(N.best.a,N)+"</span> – <span>"+hmN(Math.min(N.best.b+3600000,N.darkEnd),N)+"</span>";bs.textContent=t("bestSub");}
+  else if(N.best){bt.innerHTML="<span>"+hmN(N.best.a,N)+"</span> – <span>"+hmN(Math.min(N.best.b+3600000,N.darkEnd),N)+"</span>";bs.textContent=t(N.bestMoon?"bestSubMoon":"bestSubDark");}
   else{bt.textContent="—";bs.textContent=t("sNoBest");}
   const mt=x=>x==null?t("noEvt"):hmN(x,N),anyNull=N.moonrise==null||N.moonTransit==null||N.moonset==null;
   const moonSub=N.moonAlways?t("moonAlways"):N.moonNever?t("moonNever"):anyNull?t("moonNoEvt"):t("moonRSTsub");
